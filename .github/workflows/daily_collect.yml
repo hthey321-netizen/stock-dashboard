@@ -1,9 +1,9 @@
 name: Daily Stock Collection
 
 on:
-  # 매일 평일 오전 9시 10분 (KST) = 00:10 UTC
+  # 평일 매시간 정각 실행 (KST 기준 월~금)
   schedule:
-    - cron: "10 0 * * 1-5"
+    - cron: "0 * * * 1-5"
   # 수동 실행 허용
   workflow_dispatch:
 
