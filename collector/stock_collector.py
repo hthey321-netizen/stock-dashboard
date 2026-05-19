@@ -15,8 +15,9 @@ from datetime import date, timedelta, datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
+import requests
+from bs4 import BeautifulSoup
 import FinanceDataReader as fdr
-import yfinance as yf
 from supabase import create_client
 
 logging.basicConfig(
@@ -99,23 +100,30 @@ def collect_stock_price(ticker: str, info: dict) -> dict | None:
 
 # ── 재무지표 수집 ─────────────────────────────────────────────────────────────
 
-def collect_financial_metrics(yf_ticker: str) -> dict:
+def collect_financial_metrics(ticker: str) -> dict:
+    """네이버 금융에서 PER, PBR, EPS 수집"""
     metrics = {"per": None, "pbr": None, "eps": None}
     try:
-        info = yf.Ticker(yf_ticker).info
-        raw  = {
-            "per": info.get("trailingPE"),
-            "pbr": info.get("priceToBook"),
-            "eps": info.get("trailingEps"),
-        }
-        for k, v in raw.items():
-            if v is not None:
-                try:
-                    metrics[k] = round(float(v), 2)
-                except (TypeError, ValueError):
-                    pass
+        url  = f"https://finance.naver.com/item/main.naver?code={ticker}"
+        resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        soup = BeautifulSoup(resp.text, "html.parser")
+
+        def _parse(elem_id: str):
+            tag = soup.find("em", id=elem_id)
+            if not tag:
+                return None
+            val = tag.get_text(strip=True).replace(",", "").replace("N/A", "")
+            try:
+                return round(float(val), 2) if val else None
+            except ValueError:
+                return None
+
+        metrics["per"] = _parse("_per")
+        metrics["pbr"] = _parse("_pbr")
+        metrics["eps"] = _parse("_eps")
+        log.info("[%s] PER=%s  PBR=%s  EPS=%s", ticker, metrics["per"], metrics["pbr"], metrics["eps"])
     except Exception as exc:
-        log.warning("[%s] 재무지표 수집 오류: %s", yf_ticker, exc)
+        log.warning("[%s] 재무지표 수집 오류: %s", ticker, exc)
     return metrics
 
 
@@ -275,7 +283,7 @@ def main() -> None:
 
         price_data = collect_stock_price(ticker, info)
         if price_data:
-            metrics = collect_financial_metrics(info["yf"])
+            metrics = collect_financial_metrics(ticker)
             price_data.update(metrics)
             all_prices.append(price_data)
 
