@@ -1,0 +1,39 @@
+name: Daily Stock Collection
+
+on:
+  # 매일 평일 오전 9시 10분 (KST) = 00:10 UTC
+  schedule:
+    - cron: "10 0 * * 1-5"
+  # 수동 실행 허용
+  workflow_dispatch:
+
+jobs:
+  collect:
+    name: Collect & Store Stock Data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "collector/requirements.txt"
+
+      - name: Install dependencies
+        run: pip install -r collector/requirements.txt
+
+      - name: Run stock collector
+        env:
+          SUPABASE_URL:          ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY:          ${{ secrets.SUPABASE_KEY }}
+          NAVER_CLIENT_ID:       ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET:   ${{ secrets.NAVER_CLIENT_SECRET }}
+          GMAIL_USER:            ${{ secrets.GMAIL_USER }}
+          GMAIL_PASSWORD:        ${{ secrets.GMAIL_PASSWORD }}
+          ALERT_EMAIL:           ${{ secrets.ALERT_EMAIL }}
+        run: python collector/stock_collector.py

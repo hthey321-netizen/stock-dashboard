@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# Node.js
+node_modules/
+.next/
+out/
+
+# 환경변수 (절대 커밋 금지)
+web/.env.local
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db

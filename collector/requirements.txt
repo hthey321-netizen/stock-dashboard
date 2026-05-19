@@ -1,0 +1,4 @@
+finance-datareader>=0.9.50
+yfinance>=0.2.38
+supabase>=2.3.0
+pandas>=2.0.0
