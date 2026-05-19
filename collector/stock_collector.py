@@ -78,8 +78,8 @@ def collect_stock_price(ticker: str, info: dict) -> dict | None:
         week52_low  = float(df["Low"].min())
 
         log.info(
-            "[%s] %s  현재가 %,.0f원  (%+.2f%%)",
-            ticker, info["name"], current_price, change_pct,
+            "[%s] %s  현재가 %s원  (%+.2f%%)",
+            ticker, info["name"], f"{current_price:,.0f}", change_pct,
         )
         return {
             "ticker":        ticker,
